@@ -136,8 +136,13 @@ tl.add({ targets: state, pText: 1, px: 720, py: 320, duration: 3000 })
   .add({ targets: state, pBulb: 1, px: 200, py: 440, duration: 1700 })
   .add({ targets: state, pBars: 1, px: 560, py: 560, duration: 1700 })
   .add({ targets: state, pArrow: 1, px: 590, py: 250, duration: 1600 });
-
-playBtn.addEventListener('click', () => { tl.restart(); });
+  playBtn.addEventListener('click', () => {
+  if (audioPlayer.src) {
+    audioPlayer.currentTime = 0;
+    audioPlayer.play().catch(()=>{});
+  }
+  tl.restart();
+});
 
 document.fonts.ready.then(() => {
   prepareText();
