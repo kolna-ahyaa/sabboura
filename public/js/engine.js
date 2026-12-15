@@ -147,4 +147,7 @@ tl.add({ targets: state, pText: 1, px: 720, py: 320, duration: 3000 })
 document.fonts.ready.then(() => {
   prepareText();
   render();
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+ctx.font = 'bold 26px Cairo';
+ctx.fillText('Sabboura', 40, H - 25);
 });
