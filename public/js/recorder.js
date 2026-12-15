@@ -15,7 +15,6 @@ async function setupAudio() {
     audioSrc.connect(audioCtx.destination);
     audioSrc.connect(audioDest);
   }
-}
 async function fixMp4(blob) {
   const ffmpeg = new FFmpeg();
   await ffmpeg.load({
