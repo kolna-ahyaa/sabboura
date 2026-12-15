@@ -65,3 +65,18 @@ canvas { width: 100%; height: auto; display: block; background: #ffffff; }
     width: 100%; background: var(--primary); color: var(--white);
     border: none; border-radius: 12px; padding: 15px; font-size: 1.2rem; font-weight: bold; cursor: pointer;
   }
+.canvas-tools {
+    flex-direction: row !important;
+    top: 8px !important;
+    left: 8px !important;
+    gap: 4px !important;
+}
+.tool-btn {
+    padding: 4px 6px !important;
+    font-size: 0.62rem !important;
+}
+#timer {
+    direction: ltr;
+    min-width: 82px;
+    font-variant-numeric: tabular-nums;
+} 
