@@ -1,9 +1,11 @@
-import { FFmpeg } from 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
-import { fetchFile, toBlobURL } from 'https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js';
-
 const saveBtn = document.querySelector('.btn-save');
 const canvasEl = document.getElementById('whiteboard');
+const { FFmpeg } = FFmpegWASM;
+const { fetchFile, toBlobURL } = FFmpegUtil;
+
 let audioCtx, audioDest, audioSrc;
+let ffmpeg = null;
+let ffmpegReady = false;
 
 async function setupAudio() {
   if (!audioPlayer.src) return;
@@ -15,52 +17,120 @@ async function setupAudio() {
     audioSrc.connect(audioCtx.destination);
     audioSrc.connect(audioDest);
   }
-async function fixMp4(blob) {
-  const ffmpeg = new FFmpeg();
+} 
+async function loadFFmpeg() {
+  if (ffmpegReady) return ffmpeg;
+  ffmpeg = new FFmpeg();
+  const base = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/';
   await ffmpeg.load({
-    coreURL: await toBlobURL('https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.js', 'text/javascript'),
-    wasmURL: await toBlobURL('https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm/ffmpeg-core.wasm', 'application/wasm'),
+    coreURL: await toBlobURL(base + 'ffmpeg-core.js', 'text/javascript'),
+    wasmURL: await toBlobURL(base + 'ffmpeg-core.wasm', 'application/wasm')
   });
-  await ffmpeg.writeFile('in.mp4', await fetchFile(blob));
-  await ffmpeg.exec(['-i', 'in.mp4', '-c', 'copy', '-movflags', '+faststart', 'out.mp4']);
-  const data = await ffmpeg.readFile('out.mp4');
+  ffmpegReady = true;
+  return ffmpeg;
+}
+
+async function fixToMp4(blob, isMp4) {
+  const ff = await loadFFmpeg();
+  const input = isMp4 ? 'in.mp4' : 'in.webm';
+  await ff.writeFile(input, await fetchFile(blob));
+
+  const args = isMp4
+    ? ['-i', input, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', 'out.mp4']
+    : ['-i', input, '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '28', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', 'out.mp4'];
+
+  await ff.exec(args);
+  const data = await ff.readFile('out.mp4');
   return new Blob([data.buffer], { type: 'video/mp4' });
-    }
+}
 saveBtn.addEventListener('click', async () => {
-  await setupAudio();
-  const stream = canvasEl.captureStream(30);
-  if (audioDest) audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  if (saveBtn.disabled) return;
+  saveBtn.disabled = true;
 
-  const mime = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2')
-    ? 'video/mp4;codecs=avc1.42E01E,mp4a.40.2' : 'video/webm';
-  const rec = new MediaRecorder(stream, { mimeType: mime });
-  const chunks = [];
+  try {
+    await setupAudio();
+    const stream = canvasEl.captureStream(30);
+    if (audioDest) audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
 
-  rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-  rec.onstop = async () => {
-    const raw = new Blob(chunks, { type: mime });
-    saveBtn.textContent = '⏳ جاري الإصلاح...';
-    try {
-      const fixed = await fixMp4(raw);
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(fixed);
-      a.download = 'sabboura.mp4';
-      a.click();
-    } catch (err) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(raw);
-      a.download = 'sabboura.mp4';
-      a.click();
+    let mime = 'video/webm';
+    if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2')) {
+      mime = 'video/mp4;codecs=avc1.42E01E,mp4a.40.2';
+    } else if (MediaRecorder.isTypeSupported('video/mp4')) {
+      mime = 'video/mp4';
     }
-    saveBtn.textContent = '📥 حفظ الفيديو في الهاتف 📱';
-  };
 
-  saveBtn.textContent = '⏺️ جاري التسجيل...';
-  if (audioPlayer.src) {
-    audioPlayer.currentTime = 0;
-    await audioPlayer.play().catch(()=>{});
+    const rec = new MediaRecorder(stream, { mimeType: mime });
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+    rec.onstop = async () => {
+      try {
+        saveBtn.textContent = '⏳ جاري المعالجة...';
+        const raw = new Blob(chunks, { type: mime });
+        const fixed = await fixToMp4(raw, mime.includes('mp4'));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(fixed);
+        a.download = 'sabboura.mp4';
+        a.click();
+      } catch (err) {
+        alert('تعذر معالجة الفيديو: ' + err.message);
+      } finally {
+        saveBtn.textContent = '📥 حفظ الفيديو في الهاتف 📱';
+        saveBtn.disabled = false;
+      }
+    };
+    saveBtn.addEventListener('click', async () => {
+  if (saveBtn.disabled) return;
+  saveBtn.disabled = true;
+
+  try {
+    await setupAudio();
+    const stream = canvasEl.captureStream(30);
+    if (audioDest) audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+
+    let mime = 'video/webm';
+    if (MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2')) {
+      mime = 'video/mp4;codecs=avc1.42E01E,mp4a.40.2';
+    } else if (MediaRecorder.isTypeSupported('video/mp4')) {
+      mime = 'video/mp4';
+    }
+
+    const rec = new MediaRecorder(stream, { mimeType: mime });
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+
+    rec.onstop = async () => {
+      try {
+        saveBtn.textContent = '⏳ جاري المعالجة...';
+        const raw = new Blob(chunks, { type: mime });
+        const fixed = await fixToMp4(raw, mime.includes('mp4'));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(fixed);
+        a.download = 'sabboura.mp4';
+        a.click();
+      } catch (err) {
+        alert('تعذر معالجة الفيديو: ' + err.message);
+      } finally {
+        saveBtn.textContent = '📥 حفظ الفيديو في الهاتف 📱';
+        saveBtn.disabled = false;
+      }
+    };
+        saveBtn.textContent = '⏺️ جاري التسجيل...';
+    if (audioPlayer.src) {
+      audioPlayer.currentTime = 0;
+      await audioPlayer.play().catch(()=>{});
+    }
+    tl.restart();
+    rec.start();
+
+    setTimeout(() => {
+      rec.stop();
+      audioPlayer.pause();
+    }, 8000);
+
+  } catch (err) {
+    alert('خطأ في التسجيل: ' + err.message);
+    saveBtn.textContent = '📥 حفظ الفيديو في الهاتف 📱';
+    saveBtn.disabled = false;
   }
-  tl.restart();
-  rec.start();
-  setTimeout(() => { rec.stop(); audioPlayer.pause(); }, 8000);
 });
