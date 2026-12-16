@@ -1,6 +1,7 @@
 const saveBtn = document.querySelector('.btn-save');
 const canvasEl = document.getElementById('whiteboard');
 const player = document.getElementById('audioPlayer');
+const FREE_MAX_SEC = 8;
 let audioCtx, audioDest, audioSrc;
 
 function setBtn(t) { if (saveBtn) saveBtn.textContent = t; }
@@ -27,21 +28,11 @@ if (saveBtn) {
       const stream = canvasEl.captureStream(30);
       if (audioDest) audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
 
-      let mime = '';
-      const list = [
-        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-        'video/mp4',
-        'video/webm;codecs=vp8,opus',
-        'video/webm'
-      ];
-      for (const m of list) {
-        if (MediaRecorder.isTypeSupported(m)) { mime = m; break; }
-      }
-      if (!mime) throw new Error('المتصفح لا يدعم التسجيل');
+      const mime = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2')
+        ? 'video/mp4;codecs=avc1.42E01E,mp4a.40.2'
+        : (MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm');
 
       const isMp4 = mime.includes('mp4');
-      setBtn(isMp4 ? '⏺️ تسجيل MP4...' : '⏺️ تسجيل WebM...');
-
       const rec = new MediaRecorder(stream, { mimeType: mime });
       const chunks = [];
       rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
@@ -49,22 +40,12 @@ if (saveBtn) {
       rec.onstop = () => {
         const blob = new Blob(chunks, { type: mime });
         const ext = isMp4 ? 'mp4' : 'webm';
-        const file = new File([blob], 'sabboura.' + ext, { type: mime });
-
-        try {
-          if (navigator.canShare && navigator.canShare({ files: [file] })) {
-            if (confirm('مشاركة الفيديو إلى واتساب/المعرض؟')) {
-              navigator.share({ files: [file], title: 'Sabboura' }).catch(()=>{});
-            }
-          }
-        } catch(e) {}
-
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = 'sabboura.' + ext;
         a.click();
 
-        setBtn('✅ تم (' + (isMp4 ? 'MP4' : 'WebM') + ')');
+        setBtn('✅ تم الحفظ في المعرض');
         setTimeout(() => setBtn('📥 حفظ الفيديو في الهاتف 📱'), 2500);
         saveBtn.disabled = false;
       };
@@ -75,7 +56,9 @@ if (saveBtn) {
       }
       if (typeof tl !== 'undefined') tl.restart();
       rec.start();
-      setTimeout(() => { rec.stop(); player.pause(); }, 8000);
+
+      const dur = Math.min((player.duration || FREE_MAX_SEC), FREE_MAX_SEC);
+      setTimeout(() => { rec.stop(); player.pause(); }, dur * 1000);
 
     } catch (err) {
       alert('خطأ: ' + err.message);
@@ -83,6 +66,4 @@ if (saveBtn) {
       saveBtn.disabled = false;
     }
   });
-} else {
-  console.error('زر الحفظ .btn-save غير موجود');
-                           }
+        }
