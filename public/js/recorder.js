@@ -17,8 +17,7 @@ async function setupAudio() {
     audioSrc.connect(audioCtx.destination);
     audioSrc.connect(audioDest);
   }
-} 
-async function loadFFmpeg() {
+} async function loadFFmpeg() {
   if (ffmpegReady) return ffmpeg;
   ffmpeg = new FFmpeg();
   const base = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/';
@@ -58,8 +57,7 @@ saveBtn.addEventListener('click', async () => {
     } else if (MediaRecorder.isTypeSupported('video/mp4')) {
       mime = 'video/mp4';
     }
-
-    const rec = new MediaRecorder(stream, { mimeType: mime });
+  const rec = new MediaRecorder(stream, { mimeType: mime });
     const chunks = [];
     rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
 
@@ -78,8 +76,7 @@ saveBtn.addEventListener('click', async () => {
         saveBtn.textContent = '📥 حفظ الفيديو في الهاتف 📱';
         saveBtn.disabled = false;
       }
-    };
-    saveBtn.addEventListener('click', async () => {
+    };  saveBtn.addEventListener('click', async () => {
   if (saveBtn.disabled) return;
   saveBtn.disabled = true;
 
