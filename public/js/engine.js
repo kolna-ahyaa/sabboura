@@ -105,6 +105,12 @@ function render() {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
 
+  ctx.save();
+ctx.fillStyle = 'rgba(0,0,0,0.35)';
+ctx.font = 'bold 26px Cairo';
+ctx.textAlign = 'left';
+ctx.fillText('Sabboura', 30, H - 25);
+ctx.restore();
   // النص يظهر من اليمين لليسار
   if (state.pText > 0) {
     ctx.save();
