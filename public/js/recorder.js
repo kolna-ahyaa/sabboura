@@ -17,7 +17,39 @@ async function setupAudio() {
     audioSrc.connect(audioDest);
   }
 }
-
+function patchDuration(ab, ms) {
+  const dv = new DataView(ab), u8 = new Uint8Array(ab);
+  let scale = 1000;
+  for (let i = 0; i < u8.length - 12; i++) {
+    if (u8[i]===109 && u8[i+1]===118 && u8[i+2]===104 && u8[i+3]===100) {
+      const v = u8[i+4];
+      scale = dv.getUint32(i + (v === 1 ? 24 : 16)) || 1000;
+      break;
+    }
+    }
+  for (let i = 0; i < u8.length - 12; i++) {
+  const a=u8[i], b=u8[i+1], c=u8[i+2], d=u8[i+3], v=u8[i+4];
+  const isM = a===109&&b===118&&c===104&&d===100;
+  const isD = a===109&&b===100&&c===104&&d===100;
+  const isT = a===116&&b===107&&c===104&&d===100;
+  const isE = a===109&&b===101&&c===104&&d===100;
+  if (!isM && !isD && !isT && !isE) continue;
+  let sc = scale;
+  if (isD) sc = dv.getUint32(i + (v === 1 ? 24 : 16)) || scale;
+  const dur = Math.round((ms / 1000) * sc);
+       if (isE) {
+      if (v === 1) { dv.setUint32(i+8,0); dv.setUint32(i+12,dur); }
+      else dv.setUint32(i+8, dur);
+    } else {
+      const off = v === 1
+        ? (isT ? 32 : 28)
+        : (isT ? 24 : 20);
+      if (v === 1) { dv.setUint32(i+off,0); dv.setUint32(i+off+4,dur); }
+      else dv.setUint32(i+off, dur);
+    }
+  }
+  return ab;
+    }
 if (saveBtn) {
   saveBtn.addEventListener('click', async () => {
     if (saveBtn.disabled) return;
@@ -36,19 +68,10 @@ if (saveBtn) {
       const rec = new MediaRecorder(stream, { mimeType: mime });
       const chunks = [];
       rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-
-      rec.onstop = () => {
-        const blob = new Blob(chunks, { type: mime });
-        const ext = isMp4 ? 'mp4' : 'webm';
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'sabboura.' + ext;
-        a.click();
-
-        setBtn('✅ تم الحفظ في المعرض');
-        setTimeout(() => setBtn('📥 حفظ الفيديو في الهاتف 📱'), 2500);
-        saveBtn.disabled = false;
-      };
+const dur = Math.min((player.duration || FREE_MAX_SEC), FREE_MAX_SEC);
+      
+      const dur = Math.min((player.duration || FREE_MAX_SEC), FREE_MAX_SEC);
+      
 
       if (player.src) {
         player.currentTime = 0;
