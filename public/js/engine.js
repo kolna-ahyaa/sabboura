@@ -1,37 +1,31 @@
-window.onerror = (m) => alert('خطأ: ' + m);
 const canvas = document.getElementById('whiteboard');
 const ctx = canvas.getContext('2d');
 const playBtn = document.getElementById('playBtn');
 const timerEl = document.getElementById('timer');
 const W = canvas.width, H = canvas.height;
 
-// طبقة النص المخفية
 const txtLayer = document.createElement('canvas');
 txtLayer.width = W; txtLayer.height = H;
 const tctx = txtLayer.getContext('2d');
+
 function prepareText() {
   tctx.clearRect(0, 0, W, H);
   tctx.fillStyle = '#111';
   tctx.textAlign = 'center';
   tctx.textBaseline = 'middle';
-
-  const lines = window.boardLines && window.boardLines.length
+  var lines = (window.boardLines && window.boardLines.length)
     ? window.boardLines
     : ['أفكار كبيرة', 'تبدأ من هنا ...'];
-
-  const size = lines.length === 1 ? 110 : lines.length === 2 ? 88 : 68;
-  const gap = size * 1.25;
-  const startY = 230 - ((lines.length - 1) * gap) / 2;
-
-  tctx.font = `bold ${size}px "Aref Ruqaa", "Cairo", sans-serif`;
-  lines.slice(0, 4).forEach((line, i) => {
-    tctx.fillText(line, 720, startY + i * gap);
-  });
+  var size = lines.length === 1 ? 110 : (lines.length === 2 ? 88 : 68);
+  var gap = size * 1.25;
+  var startY = 230 - ((lines.length - 1) * gap) / 2;
+  tctx.font = 'bold ' + size + 'px "Aref Ruqaa", "Cairo", sans-serif';
+  for (var i = 0; i < Math.min(lines.length, 4); i++) {
+    tctx.fillText(lines[i], 700, startY + i * gap);
+  }
 }
-const state = { pText: 0, pBulb: 0, pBars: 0, pArrow: 0, px: 1180, py: 190 };
 
 const state = { pText: 0, pBulb: 0, pBars: 0, pArrow: 0, px: 1180, py: 190 };
-
 function drawBulb(progress) {
   const cx = 190, cy = 470, r = 62;
   ctx.save();
@@ -43,7 +37,6 @@ function drawBulb(progress) {
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.stroke();
-  // عنق اللمبة
   ctx.beginPath();
   ctx.moveTo(cx - 24, cy + r - 5);
   ctx.lineTo(cx - 18, cy + r + 34);
@@ -51,7 +44,6 @@ function drawBulb(progress) {
   ctx.lineTo(cx + 24, cy + r - 5);
   ctx.stroke();
   ctx.restore();
-  // أشعة صفراء
   ctx.save();
   ctx.strokeStyle = '#f5b400';
   ctx.lineWidth = 6;
@@ -64,7 +56,9 @@ function drawBulb(progress) {
     ctx.stroke();
   }
   ctx.restore();
-  }function drawBars(p) {
+}
+
+function drawBars(p) {
   const heights = [70, 115, 160, 215];
   const baseY = 610, startX = 310, bw = 44, gap = 24;
   ctx.save();
@@ -91,7 +85,6 @@ function drawArrow(p) {
   ctx.moveTo(300, 430);
   ctx.quadraticCurveTo(450, 360, 590, 250);
   ctx.stroke();
-  // رأس السهم
   if (p > 0.75) {
     ctx.setLineDash([]);
     ctx.beginPath();
@@ -101,9 +94,7 @@ function drawArrow(p) {
     ctx.stroke();
   }
   ctx.restore();
-}
-
-function drawMarker(x, y) {
+ function drawMarker(x, y) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-0.7);
@@ -119,12 +110,12 @@ function render() {
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
-ctx.fillStyle = 'rgba(0,0,0,0.35)';
-ctx.font = 'bold 26px Cairo';
-ctx.textAlign = 'left';
-ctx.fillText('Sabboura', 30, H - 25);
-ctx.restore();
-  // النص يظهر من اليمين لليسار
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.font = 'bold 26px Cairo';
+  ctx.textAlign = 'left';
+  ctx.fillText('Sabboura', 30, H - 25);
+  ctx.restore();
+
   if (state.pText > 0) {
     ctx.save();
     ctx.beginPath();
@@ -146,8 +137,8 @@ ctx.restore();
   drawArrow(state.pArrow);
   drawMarker(state.px, state.py);
 
-  const sec = Math.min(8, Math.floor(tl.progress / 125));
-  timerEl.textContent = `00:0${sec} / 00:08`;
+  const sec = tl ? Math.min(8, Math.floor(tl.progress / 125)) : 0;
+  timerEl.textContent = '00:0' + sec + ' / 00:08';
 }
 
 let tl;
@@ -162,21 +153,21 @@ function buildTimeline() {
   render();
 }
 
-window.resetBoardText = () => {
+window.resetBoardText = function () {
   state.pText = 0; state.pBulb = 0; state.pBars = 0; state.pArrow = 0;
   prepareText();
   buildTimeline();
 };
 
-playBtn.addEventListener('click', () => {
-  if (audioPlayer.src) {
+playBtn.addEventListener('click', function () {
+  if (typeof audioPlayer !== 'undefined' && audioPlayer.src) {
     audioPlayer.currentTime = 0;
-    audioPlayer.play().catch(()=>{});
+    audioPlayer.play().catch(function(){});
   }
-  tl.restart();
+  if (tl) tl.restart();
 });
 
-document.fonts.ready.then(() => {
+document.fonts.ready.then(function () {
   prepareText();
   buildTimeline();
-});
+});                 }
