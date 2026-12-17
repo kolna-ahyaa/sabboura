@@ -69,20 +69,28 @@ if (saveBtn) {
       const chunks = [];
       rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
 const dur = Math.min((player.duration || FREE_MAX_SEC), FREE_MAX_SEC);
-      
-      const dur = Math.min((player.duration || FREE_MAX_SEC), FREE_MAX_SEC);
-      
 
-      if (player.src) {
-        player.currentTime = 0;
-        await player.play().catch(()=>{});
-      }
-      if (typeof tl !== 'undefined') tl.restart();
-      rec.start();
+rec.onstop = async () => {
+  const rawBuf = await new Blob(chunks, { type: mime }).arrayBuffer();
+  const fixedBuf = isMp4 ? patchDuration(rawBuf, dur * 1000) : rawBuf;
+  const blob = new Blob([fixedBuf], { type: mime });
+  const ext = isMp4 ? 'mp4' : 'webm';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'sabboura.' + ext;
+  a.click();
+  setBtn('✅ تم الحفظ في المعرض');
+  setTimeout(() => setBtn('📥 حفظ الفيديو في الهاتف 📱'), 2500);
+  saveBtn.disabled = false;
+};
 
-      const dur = Math.min((player.duration || FREE_MAX_SEC), FREE_MAX_SEC);
-      setTimeout(() => { rec.stop(); player.pause(); }, dur * 1000);
-
+if (player.src) {
+  player.currentTime = 0;
+  await player.play().catch(()=>{});
+}
+if (typeof tl !== 'undefined') tl.restart();
+rec.start();
+setTimeout(() => { rec.stop(); player.pause(); }, dur * 1000);
     } catch (err) {
       alert('خطأ: ' + err.message);
       setBtn('📥 حفظ الفيديو في الهاتف 📱');
