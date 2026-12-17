@@ -8,16 +8,28 @@ const W = canvas.width, H = canvas.height;
 const txtLayer = document.createElement('canvas');
 txtLayer.width = W; txtLayer.height = H;
 const tctx = txtLayer.getContext('2d');
-
 function prepareText() {
   tctx.clearRect(0, 0, W, H);
   tctx.fillStyle = '#111';
   tctx.textAlign = 'center';
   tctx.textBaseline = 'middle';
-  tctx.font = 'bold 96px "Aref Ruqaa", "Cairo", sans-serif';
-  tctx.fillText('أفكار كبيرة', 760, 190);
-  tctx.fillText('تبدأ من هنا ...', 720, 320);
-}const state = { pText: 0, pBulb: 0, pBars: 0, pArrow: 0, px: 1180, py: 190 };
+
+  const lines = window.boardLines && window.boardLines.length
+    ? window.boardLines
+    : ['أفكار كبيرة', 'تبدأ من هنا ...'];
+
+  const size = lines.length === 1 ? 110 : lines.length === 2 ? 88 : 68;
+  const gap = size * 1.25;
+  const startY = 230 - ((lines.length - 1) * gap) / 2;
+
+  tctx.font = `bold ${size}px "Aref Ruqaa", "Cairo", sans-serif`;
+  lines.slice(0, 4).forEach((line, i) => {
+    tctx.fillText(line, 720, startY + i * gap);
+  });
+}
+const state = { pText: 0, pBulb: 0, pBars: 0, pArrow: 0, px: 1180, py: 190 };
+
+const state = { pText: 0, pBulb: 0, pBars: 0, pArrow: 0, px: 1180, py: 190 };
 
 function drawBulb(progress) {
   const cx = 190, cy = 470, r = 62;
@@ -137,12 +149,25 @@ ctx.restore();
   timerEl.textContent = `00:0${sec} / 00:08`;
 }
 
-let tl = anime.timeline({ easing: 'easeInOutSine', update: render });
-tl.add({ targets: state, pText: 1, px: 720, py: 320, duration: 3000 })
-  .add({ targets: state, pBulb: 1, px: 200, py: 440, duration: 1700 })
-  .add({ targets: state, pBars: 1, px: 560, py: 560, duration: 1700 })
-  .add({ targets: state, pArrow: 1, px: 590, py: 250, duration: 1600 });
-  playBtn.addEventListener('click', () => {
+let tl;
+
+function buildTimeline() {
+  tl = anime.timeline({ easing: 'easeInOutSine', update: render });
+  tl.add({ targets: state, pText: 1, px: 720, py: 320, duration: 3000 })
+    .add({ targets: state, pBulb: 1, px: 200, py: 440, duration: 1700 })
+    .add({ targets: state, pBars: 1, px: 560, py: 560, duration: 1700 })
+    .add({ targets: state, pArrow: 1, px: 590, py: 250, duration: 1600 });
+  tl.pause();
+  render();
+}
+
+window.resetBoardText = () => {
+  state.pText = 0; state.pBulb = 0; state.pBars = 0; state.pArrow = 0;
+  prepareText();
+  buildTimeline();
+};
+
+playBtn.addEventListener('click', () => {
   if (audioPlayer.src) {
     audioPlayer.currentTime = 0;
     audioPlayer.play().catch(()=>{});
@@ -152,8 +177,5 @@ tl.add({ targets: state, pText: 1, px: 720, py: 320, duration: 3000 })
 
 document.fonts.ready.then(() => {
   prepareText();
-  render();
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-ctx.font = 'bold 26px Cairo';
-ctx.fillText('Sabboura', 40, H - 25);
+  buildTimeline();
 });
