@@ -1,173 +1,63 @@
-const canvas = document.getElementById('whiteboard');
-const ctx = canvas.getContext('2d');
-const playBtn = document.getElementById('playBtn');
-const timerEl = document.getElementById('timer');
-const W = canvas.width, H = canvas.height;
+const c = document.getElementById('whiteboard'), x = c.getContext('2d'), W = c.width, H = c.height;
+const pBtn = document.getElementById('playBtn'), tEl = document.getElementById('timer');
+const tlC = document.createElement('canvas'); tlC.width = W; tlC.height = H;
+const tx = tlC.getContext('2d');
 
-const txtLayer = document.createElement('canvas');
-txtLayer.width = W; txtLayer.height = H;
-const tctx = txtLayer.getContext('2d');
-
-function prepareText() {
-  tctx.clearRect(0, 0, W, H);
-  tctx.fillStyle = '#111';
-  tctx.textAlign = 'center';
-  tctx.textBaseline = 'middle';
-  var lines = (window.boardLines && window.boardLines.length)
-    ? window.boardLines
-    : ['أفكار كبيرة', 'تبدأ من هنا ...'];
-  var size = lines.length === 1 ? 110 : (lines.length === 2 ? 88 : 68);
-  var gap = size * 1.25;
-  var startY = 230 - ((lines.length - 1) * gap) / 2;
-  tctx.font = 'bold ' + size + 'px "Aref Ruqaa", "Cairo", sans-serif';
-  for (var i = 0; i < Math.min(lines.length, 4); i++) {
-    tctx.fillText(lines[i], 700, startY + i * gap);
-  }
+function prep() {
+  tx.clearRect(0, 0, W, H); tx.fillStyle = '#111'; tx.textAlign = 'center'; tx.textBaseline = 'middle';
+  const L = (window.boardLines && window.boardLines.length) ? window.boardLines : ['أفكار كبيرة', 'تبدأ من هنا ...'];
+  const s = L.length === 1 ? 110 : (L.length === 2 ? 88 : 68), g = s * 1.25, y0 = 230 - ((L.length - 1) * g) / 2;
+  tx.font = 'bold ' + s + 'px "Aref Ruqaa","Cairo",sans-serif';
+  for (let i = 0; i < Math.min(L.length, 4); i++) tx.fillText(L[i], 700, y0 + i * g);
 }
-
-const state = { pText: 0, pBulb: 0, pBars: 0, pArrow: 0, px: 1180, py: 190 };
-function drawBulb(progress) {
+const st = { pText: 0, pBulb: 0, pBars: 0, pArrow: 0, px: 1180, py: 190 };function bulb(p) {
   const cx = 190, cy = 470, r = 62;
-  ctx.save();
-  ctx.strokeStyle = '#222';
-  ctx.lineWidth = 7;
-  ctx.lineCap = 'round';
-  ctx.setLineDash([500]);
-  ctx.lineDashOffset = 500 * (1 - progress);
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(cx - 24, cy + r - 5);
-  ctx.lineTo(cx - 18, cy + r + 34);
-  ctx.lineTo(cx + 18, cy + r + 34);
-  ctx.lineTo(cx + 24, cy + r - 5);
-  ctx.stroke();
-  ctx.restore();
-  ctx.save();
-  ctx.strokeStyle = '#f5b400';
-  ctx.lineWidth = 6;
-  for (let i = 0; i < 7; i++) {
-    const a = Math.PI * 0.75 + i * (Math.PI * 1.5 / 6);
-    if (progress < i / 7) continue;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * (r + 18), cy + Math.sin(a) * (r + 18));
-    ctx.lineTo(cx + Math.cos(a) * (r + 42), cy + Math.sin(a) * (r + 42));
-    ctx.stroke();
-  }
-  ctx.restore();
+  x.save(); x.strokeStyle = '#222'; x.lineWidth = 7; x.lineCap = 'round'; x.setLineDash([500]); x.lineDashOffset = 500 * (1 - p);
+  x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); x.moveTo(cx - 24, cy + r - 5); x.lineTo(cx - 18, cy + r + 34); x.lineTo(cx + 18, cy + r + 34); x.lineTo(cx + 24, cy + r - 5); x.stroke(); x.restore();
+  x.save(); x.strokeStyle = '#f5b400'; x.lineWidth = 6;
+  for (let i = 0; i < 7; i++) { const a = Math.PI * .75 + i * (Math.PI * 1.5 / 6); if (p < i / 7) continue;
+    x.beginPath(); x.moveTo(cx + Math.cos(a) * (r + 18), cy + Math.sin(a) * (r + 18)); x.lineTo(cx + Math.cos(a) * (r + 42), cy + Math.sin(a) * (r + 42)); x.stroke(); }
+  x.restore();
 }
-
-function drawBars(p) {
-  const heights = [70, 115, 160, 215];
-  const baseY = 610, startX = 310, bw = 44, gap = 24;
-  ctx.save();
-  ctx.strokeStyle = '#111';
-  ctx.lineWidth = 6;
-  heights.forEach((h, i) => {
-    const local = Math.min(1, Math.max(0, p * 4 - i));
-    if (local <= 0) return;
-    const x = startX + i * (bw + gap);
-    ctx.strokeRect(x, baseY - h * local, bw, h * local);
-  });
-  ctx.restore();
+function bars(p) {
+  const hs = [70, 115, 160, 215], by = 610, sx = 310, bw = 44, g = 24;
+  x.save(); x.strokeStyle = '#111'; x.lineWidth = 6;
+  hs.forEach((h, i) => { const l = Math.min(1, Math.max(0, p * 4 - i)); if (l <= 0) return;
+    const px = sx + i * (bw + g); x.strokeRect(px, by - h * l, bw, h * l); });
+  x.restore();
+}function arrow(p) {
+  if (p <= 0) return; x.save(); x.strokeStyle = '#e53935'; x.lineWidth = 8; x.lineCap = 'round'; x.setLineDash([600]); x.lineDashOffset = 600 * (1 - p);
+  x.beginPath(); x.moveTo(300, 430); x.quadraticCurveTo(450, 360, 590, 250); x.stroke();
+  if (p > .75) { x.setLineDash([]); x.beginPath(); x.moveTo(555, 255); x.lineTo(595, 245); x.lineTo(580, 285); x.stroke(); }
+  x.restore();
 }
-
-function drawArrow(p) {
-  if (p <= 0) return;
-  ctx.save();
-  ctx.strokeStyle = '#e53935';
-  ctx.lineWidth = 8;
-  ctx.lineCap = 'round';
-  ctx.setLineDash([600]);
-  ctx.lineDashOffset = 600 * (1 - p);
-  ctx.beginPath();
-  ctx.moveTo(300, 430);
-  ctx.quadraticCurveTo(450, 360, 590, 250);
-  ctx.stroke();
-  if (p > 0.75) {
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.moveTo(555, 255);
-    ctx.lineTo(595, 245);
-    ctx.lineTo(580, 285);
-    ctx.stroke();
-  }
-  ctx.restore();
- function drawMarker(x, y) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(-0.7);
-  ctx.fillStyle = '#222';
-  ctx.fillRect(0, -9, 75, 18);
-  ctx.fillStyle = '#f5b400';
-  ctx.fillRect(-12, -9, 14, 18);
-  ctx.restore();
+function marker(px, py) {
+  x.save(); x.translate(px, py); x.rotate(-.7); x.fillStyle = '#222'; x.fillRect(0, -9, 75, 18); x.fillStyle = '#f5b400'; x.fillRect(-12, -9, 14, 18); x.restore();
 }
-
 function render() {
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0.35)';
-  ctx.font = 'bold 26px Cairo';
-  ctx.textAlign = 'left';
-  ctx.fillText('Sabboura', 30, H - 25);
-  ctx.restore();
-
-  if (state.pText > 0) {
-    ctx.save();
-    ctx.beginPath();
-    const edge = W * (1 - state.pText);
-    ctx.moveTo(W, 0);
-    for (let y = 0; y <= H; y += 40) {
-      const wobble = Math.sin(y * 0.05 + state.pText * 15) * 16;
-      ctx.lineTo(edge + wobble, y);
-    }
-    ctx.lineTo(W, H);
-    ctx.closePath();
-    ctx.clip();
-    ctx.drawImage(txtLayer, 0, 0);
-    ctx.restore();
-  }
-
-  drawBulb(state.pBulb);
-  drawBars(state.pBars);
-  drawArrow(state.pArrow);
-  drawMarker(state.px, state.py);
-
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  x.save(); x.fillStyle = 'rgba(0,0,0,.35)'; x.font = 'bold 26px Cairo'; x.textAlign = 'left'; x.fillText('Sabboura', 30, H - 25); x.restore();
+  if (st.pText > 0) { x.save(); x.beginPath(); const e = W * (1 - st.pText); x.moveTo(W, 0);
+    for (let y = 0; y <= H; y += 40) x.lineTo(e + Math.sin(y * .05 + st.pText * 15) * 16, y);
+    x.lineTo(W, H); x.closePath(); x.clip(); x.drawImage(tlC, 0, 0); x.restore(); }
+  bulb(st.pBulb); bars(st.pBars); arrow(st.pArrow); marker(st.px, st.py);
   const sec = tl ? Math.min(8, Math.floor(tl.progress / 125)) : 0;
-  timerEl.textContent = '00:0' + sec + ' / 00:08';
+  tEl.textContent = '00:0' + sec + ' / 00:08';
 }
-
 let tl;
-
-function buildTimeline() {
+function build() {
   tl = anime.timeline({ easing: 'easeInOutSine', update: render });
-  tl.add({ targets: state, pText: 1, px: 720, py: 320, duration: 3000 })
-    .add({ targets: state, pBulb: 1, px: 200, py: 440, duration: 1700 })
-    .add({ targets: state, pBars: 1, px: 560, py: 560, duration: 1700 })
-    .add({ targets: state, pArrow: 1, px: 590, py: 250, duration: 1600 });
-  tl.pause();
-  render();
+  tl.add({ targets: st, pText: 1, px: 720, py: 320, duration: 3000 })
+    .add({ targets: st, pBulb: 1, px: 200, py: 440, duration: 1700 })
+    .add({ targets: st, pBars: 1, px: 560, py: 560, duration: 1700 })
+    .add({ targets: st, pArrow: 1, px: 590, py: 250, duration: 1600 });
+  tl.pause(); render();
 }
-
-window.resetBoardText = function () {
-  state.pText = 0; state.pBulb = 0; state.pBars = 0; state.pArrow = 0;
-  prepareText();
-  buildTimeline();
-};
-
-playBtn.addEventListener('click', function () {
-  if (typeof audioPlayer !== 'undefined' && audioPlayer.src) {
-    audioPlayer.currentTime = 0;
-    audioPlayer.play().catch(function(){});
-  }
+window.resetBoardText = function () { st.pText = 0; st.pBulb = 0; st.pBars = 0; st.pArrow = 0; prep(); build(); };
+pBtn.addEventListener('click', function () {
+  const ap = document.getElementById('audioPlayer');
+  if (ap && ap.src) { ap.currentTime = 0; ap.play().catch(function () {}); }
   if (tl) tl.restart();
 });
-
-document.fonts.ready.then(function () {
-  prepareText();
-  buildTimeline();
-});                 }
+document.fonts.ready.then(function () { prep(); build(); });
