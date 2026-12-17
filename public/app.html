@@ -1,81 +1,67 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>سبورة - محرر الفيديو</title>
-    <link rel="stylesheet" href="css/app.css">
-    <!-- خط Cairo من جوجل -->
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>سبورة - محرر الفيديو</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
 </head>
 <body>
 
-    <!-- الهيدر -->
-    <header class="app-header">
-        <button class="icon-btn">☰</button>
-        <div class="logo-text">سبورة <span>Sabboura</span></div>
-        <div class="header-actions">
-            <button class="btn-pro" onclick="alert('سيتم إضافة نافذة الاشتراك هنا')">👑 PRO</button>
-            <button class="icon-btn">👤</button>
-        </div>
-    </header>
+<header class="app-header">
+  <button class="icon-btn">☰</button>
+  <div class="logo-text">سبورة <span>Sabboura</span></div>
+  <div class="header-actions">
+    <button class="btn-pro">👑 PRO</button>
+    <button class="icon-btn">👤</button>
+  </div>
+</header>
 
-    <!-- أزرار الإضافة الأربعة -->
-    <div class="action-grid">
-        <button class="action-btn blue"
-            id="audioBtn">
-            <span class="icon">🎤</span>
-            <span class="text">إضافة صوت<small>MP3, WAV</small></span>
-        </button>
-        <button class="action-btn" 
-            id="textBtn">
-            <span class="icon">📝</span>
-            <span class="text">إضافة نص<small>TXT</small></span>
-        </button>
-        <button class="action-btn">
-            <span class="icon">🖼️</span>
-            <span class="text">إضافة صور<small>JPG, PNG</small></span>
-        </button>
-        <button class="action-btn">
-            <span class="icon">⚙️</span>
-            <span class="text">إعدادات<small>جودة ودقة</small></span>
-        </button>
-    </div>
-
-    <!-- سيتم إكمال باقي الكود في الخطوة التالية -->
-
-  <!-- منطقة السبورة -->
-<div class="canvas-container">
-    <canvas id="whiteboard" width="1280" height="720"></canvas>
-    
-    <!-- أدوات التحكم العائمة -->
-    <div class="canvas-tools">
-        <button class="tool-btn">↩️ تراجع</button>
-        <button class="tool-btn">↪️ إعادة</button>
-        <button class="tool-btn">🗑️ حذف</button>
-        <button class="tool-btn">🔍 تكبير</button>
-    </div>
-    
-    <!-- شريط التشغيل -->
-    <div class="playback-bar">
-        <button id="playBtn">▶️</button>
-        <span id="timer">00:00 / 00:08</span>
-        <input type="range" id="seekBar" value="0" max="8">
-    </div>
+<div class="action-grid">
+  <button class="action-btn blue" id="audioBtn">
+    <span class="icon">🎤</span>
+    <span class="text">إضافة صوت<small>MP3, WAV</small></span>
+  </button>
+  <button class="action-btn" id="textBtn">
+    <span class="icon">📝</span>
+    <span class="text">إضافة نص<small>TXT</small></span>
+  </button>
+  <button class="action-btn">
+    <span class="icon">🖼️</span>
+    <span class="text">إضافة صور<small>JPG, PNG</small></span>
+  </button>
+  <button class="action-btn">
+    <span class="icon">⚙️</span>
+    <span class="text">إعدادات<small>جودة ودقة</small></span>
+  </button>
+  <div class="canvas-container">
+  <canvas id="whiteboard" width="1280" height="720"></canvas>
+  <div class="canvas-tools">
+    <button class="tool-btn">↩️ تراجع</button>
+    <button class="tool-btn">↪️ إعادة</button>
+    <button class="tool-btn">🗑️ حذف</button>
+    <button class="tool-btn">🔍 تكبير</button>
+  </div>
+  <div class="playback-bar">
+    <button id="playBtn">▶️</button>
+    <span id="timer">00:00 / 00:08</span>
+    <input type="range" id="seekBar" value="0" max="8">
+  </div>
 </div>
 
-<!-- زر الحفظ الرئيسي -->
 <div class="bottom-action">
-    <button class="btn-save">📥 حفظ الفيديو في الهاتف 📱</button>
+  <button class="btn-save">📥 حفظ الفيديو في الهاتف 📱</button>
 </div>
 
-<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
-<script src="js/engine.js"></script>
 <input type="file" id="audioInput" accept="audio/*" hidden>
 <audio id="audioPlayer" hidden></audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/engine.js"></script>
 <script src="js/text.js"></script>
-    <script src="js/audio.js"></script>
-<script src="js/recorder.js?v=6"></script>
-</body>  
-</html>
+<script src="js/recorder.js?v=11"></script>
+</body>
+</html>                          </div>
+                        
