@@ -1,3 +1,4 @@
+window.onerror = (m) => alert('خطأ: ' + m);
 const canvas = document.getElementById('whiteboard');
 const ctx = canvas.getContext('2d');
 const playBtn = document.getElementById('playBtn');
