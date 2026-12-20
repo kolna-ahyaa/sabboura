@@ -37,5 +37,10 @@
       <p id="status">جاهز</p>
     </section>
   </main>
+<script src="js/plan.js"></script>
+<script>
+  document.getElementById('status').textContent =
+    'الخطة: ' + SabbouraPlan.getPlan().name + ' — ' + SabbouraPlan.getPlan().maxSec + ' ث';
+</script>
 </body>
 </html>
