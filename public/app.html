@@ -38,9 +38,28 @@
     </section>
   </main>
 <script src="js/plan.js"></script>
+<script src="js/audio.js"></script>
 <script>
-  document.getElementById('status').textContent =
-    'الخطة: ' + SabbouraPlan.getPlan().name + ' — ' + SabbouraPlan.getPlan().maxSec + ' ث';
+  const statusEl = document.getElementById('status');
+  const audioInput = document.getElementById('audioFile');
+  const recordBtn = document.getElementById('recordBtn');
+
+  statusEl.textContent = 'الخطة: ' + SabbouraPlan.getPlan().name + ' — ' + SabbouraPlan.getPlan().maxSec + ' ث';
+
+  audioInput.addEventListener('change', async function () {
+    const file = audioInput.files && audioInput.files[0];
+    if (!file) return;
+    statusEl.textContent = 'جاري قراءة الصوت...';
+    try {
+      const dur = await SabbouraAudio.loadFile(file);
+      const eff = SabbouraPlan.effectiveMaxSec(null, dur, Infinity);
+      statusEl.textContent =
+        'الصوت: ' + dur.toFixed(1) + ' ث — المسموح حسب الخطة: ' + eff.toFixed(1) + ' ث';
+      recordBtn.disabled = false;
+    } catch (e) {
+      statusEl.textContent = 'خطأ: ' + e.message;
+    }
+  });
 </script>
 </body>
 </html>
