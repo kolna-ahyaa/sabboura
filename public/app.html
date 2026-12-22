@@ -30,8 +30,9 @@
       </div>
 
       <div class="row">
-        <button id="playBtn">تشغيل</button>
-        <button id="recordBtn" disabled>تسجيل</button>
+  <button id="playBtn">تشغيل</button>
+  <button id="recordBtn" disabled>تسجيل</button>
+  <button id="resetBtn" style="background:#555">مسح</button>
       </div>
 
       <p id="status">جاهز</p>
@@ -39,6 +40,7 @@
   </main>
 <script src="js/plan.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/text.js"></script>
 <script>
   const statusEl = document.getElementById('status');
   const audioInput = document.getElementById('audioFile');
@@ -53,13 +55,16 @@
     try {
       const dur = await SabbouraAudio.loadFile(file);
       const eff = SabbouraPlan.effectiveMaxSec(null, dur, Infinity);
-      statusEl.textContent =
-        'الصوت: ' + dur.toFixed(1) + ' ث — المسموح حسب الخطة: ' + eff.toFixed(1) + ' ث';
+      statusEl.textContent = 'الصوت: ' + dur.toFixed(1) + ' ث — المسموح: ' + eff.toFixed(1) + ' ث';
       recordBtn.disabled = false;
-    } catch (e) {
-      statusEl.textContent = 'خطأ: ' + e.message;
-    }
+    } catch (e) { statusEl.textContent = 'خطأ: ' + e.message; }
   });
+
+  window.render = function () {
+    const n = (window.boardLines || []).length;
+    statusEl.textContent = 'الكلمات في السبورة: ' + n +
+      (n ? ' (آخر كلمة: ' + window.boardLines[n - 1] + ')' : '');
+  };
 </script>
 </body>
 </html>
