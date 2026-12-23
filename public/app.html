@@ -38,33 +38,38 @@
       <p id="status">جاهز</p>
     </section>
   </main>
-<script src="js/plan.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/text.js"></script>
-<script>
-  const statusEl = document.getElementById('status');
-  const audioInput = document.getElementById('audioFile');
-  const recordBtn = document.getElementById('recordBtn');
+  <script src="js/plan.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine_draw.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/text.js"></script>
+  <script>
+    const statusEl = document.getElementById('status');
+    const audioInput = document.getElementById('audioFile');
+    const recordBtn = document.getElementById('recordBtn');
+    const playBtn = document.getElementById('playBtn');
 
-  statusEl.textContent = 'الخطة: ' + SabbouraPlan.getPlan().name + ' — ' + SabbouraPlan.getPlan().maxSec + ' ث';
+    playBtn.addEventListener('click', function () {
+      if (window.tl && window.tl.restart) window.tl.restart();
+    });
 
-  audioInput.addEventListener('change', async function () {
-    const file = audioInput.files && audioInput.files[0];
-    if (!file) return;
-    statusEl.textContent = 'جاري قراءة الصوت...';
+    audioInput.addEventListener('change', async function () {
+      const file = audioInput.files && audioInput.files[0];
+      if (!file) return;
+      statusEl.textContent = 'جاري قراءة الصوت...';
+      try {
+        const dur = await SabbouraAudio.loadFile(file);
+        const eff = SabbouraPlan.effectiveMaxSec(null, dur, Infinity);
+        statusEl.textContent = 'الصوت: ' + dur.toFixed(1) + ' ث — المسموح: ' + eff.toFixed(1) + ' ث';
+        recordBtn.disabled = false;
+      } catch (e) { statusEl.textContent = 'خطأ: ' + e.message; }
+    });
+
     try {
-      const dur = await SabbouraAudio.loadFile(file);
-      const eff = SabbouraPlan.effectiveMaxSec(null, dur, Infinity);
-      statusEl.textContent = 'الصوت: ' + dur.toFixed(1) + ' ث — المسموح: ' + eff.toFixed(1) + ' ث';
-      recordBtn.disabled = false;
-    } catch (e) { statusEl.textContent = 'خطأ: ' + e.message; }
-  });
-
-  window.render = function () {
-    const n = (window.boardLines || []).length;
-    statusEl.textContent = 'الكلمات في السبورة: ' + n +
-      (n ? ' (آخر كلمة: ' + window.boardLines[n - 1] + ')' : '');
-  };
-</script>
+      document.fonts.ready.then(function () {
+        if (window.render) window.render();
+      }).catch(function () {});
+    } catch (e) {}
+  </script>
 </body>
 </html>
