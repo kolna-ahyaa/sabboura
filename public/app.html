@@ -38,13 +38,14 @@
       <p id="status">جاهز</p>
     </section>
   </main>
-  <script src="js/plan.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/engine_draw.js"></script>
-<script src="js/engine.js"></script>
-<script src="js/text.js"></script>
-<script src="js/mp4patch.js"></script>
-<script src="js/recorder.js"></script>
+    <script src="js/plan.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine_draw.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/text.js"></script>
+  <script src="js/mp4patch.js"></script>
+  <script src="js/recorder.js"></script>
+  <script>
     const statusEl = document.getElementById('status');
     const audioInput = document.getElementById('audioFile');
     const recordBtn = document.getElementById('recordBtn');
@@ -52,6 +53,16 @@
 
     playBtn.addEventListener('click', function () {
       if (window.tl && window.tl.restart) window.tl.restart();
+    });
+
+    const recordBtn2 = document.getElementById('recordBtn');
+    recordBtn2.addEventListener('click', async function () {
+      try {
+        statusEl.textContent = 'جاري التسجيل...';
+        await SabbouraRecorder.start();
+      } catch (e) {
+        statusEl.textContent = 'تعذر التسجيل: ' + e.message;
+      }
     });
 
     audioInput.addEventListener('change', async function () {
