@@ -17,7 +17,7 @@
     if (typeof p === 'number') curP = p;
     if (!scenes.length && g.boardLines && g.boardLines.length) buildScenes();
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1280, 720);
-    const n = Math.max(1, scenes.length), padX = 90, topY = 80, bandH = 560 / n;
+    const n = Math.max(1, scenes.length), padX = 90, topY = 70, bandH = 500 / n;
     pen = null;
     for (let i = 0; i < scenes.length; i++) {
       const sc = scenes[i], den = Math.max(0.0001, sc.endPct - sc.startPct);
@@ -29,6 +29,9 @@
       }
     }
     if (pen) g.SabbouraDraw.drawPen(ctx, pen.x, pen.y);
+    if (g.SabbouraPlan && g.SabbouraPlan.getPlan().watermark && g.SabbouraWatermark) {
+      g.SabbouraWatermark.draw(ctx);
+    }
   }
   function stop() {
     playing = false; if (raf) cancelAnimationFrame(raf); raf = 0;
