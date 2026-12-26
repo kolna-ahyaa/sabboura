@@ -30,6 +30,18 @@
       </div>
 
       <div class="row">
+        <select id="shapeSelect" style="flex:1;padding:10px;border-radius:8px;border:1px solid #cfd6df;font-family:Cairo,sans-serif">
+          <option value="circle">دائرة</option>
+          <option value="triangle">مثلث</option>
+          <option value="arrow">سهم</option>
+          <option value="check">علامة صح</option>
+          <option value="box">مستطيل</option>
+          <option value="wave">موجة</option>
+        </select>
+        <button id="addShapeBtn" style="background:#0f766e">إضافة شكل</button>
+      </div>
+
+      <div class="row">
         <button id="playBtn">تشغيل</button>
         <button id="recordBtn" disabled>تسجيل</button>
         <button id="resetBtn" style="background:#555">مسح</button>
@@ -43,7 +55,9 @@
   <script src="js/plan.js"></script>
   <script src="js/quality.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/svg_shapes.js"></script>
   <script src="js/engine_draw.js"></script>
+  <script src="js/engine_svg.js"></script>
   <script src="js/watermark.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/text.js"></script>
@@ -54,13 +68,23 @@
     const audioInput = document.getElementById('audioFile');
     const recordBtn = document.getElementById('recordBtn');
     const playBtn = document.getElementById('playBtn');
+    const shapeSelect = document.getElementById('shapeSelect');
+    const addShapeBtn = document.getElementById('addShapeBtn');
 
     const capInfo = SabbouraCap.get();
     statusEl.textContent =
       'الخطة: ' + SabbouraPlan.getPlan().name +
       ' | الجهاز: ' + capInfo.tier +
-      ' | آمن: ' + capInfo.safeMaxSec + 'ث' +
-      ' | 1080p: ' + (capInfo.can1080 ? 'نعم' : 'لا');
+      ' | آمن: ' + capInfo.safeMaxSec + 'ث';
+
+    addShapeBtn.addEventListener('click', function () {
+      const id = shapeSelect.value;
+      const sh = SabbouraShapes.get(id);
+      if (!window.boardLines) window.boardLines = [];
+      window.boardLines.push({ type: 'svg', shape: id, text: sh ? sh.label : '' });
+      if (window.render) window.render();
+      statusEl.textContent = 'تمت إضافة شكل: ' + (sh ? sh.label : id);
+    });
 
     playBtn.addEventListener('click', function () {
       if (window.tl && window.tl.restart) window.tl.restart();
