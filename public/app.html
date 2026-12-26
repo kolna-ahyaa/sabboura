@@ -30,40 +30,43 @@
       </div>
 
       <div class="row">
-  <button id="playBtn">تشغيل</button>
-  <button id="recordBtn" disabled>تسجيل</button>
-  <button id="resetBtn" style="background:#555">مسح</button>
+        <button id="playBtn">تشغيل</button>
+        <button id="recordBtn" disabled>تسجيل</button>
+        <button id="resetBtn" style="background:#555">مسح</button>
       </div>
 
       <p id="status">جاهز</p>
     </section>
   </main>
-    <script src="js/capabilities.js"></script>
-    <script src="js/plan.js"></script>
-    <script src="js/quality.js"></script>
-    <script src="js/audio.js"></script>
-    <script src="js/engine_draw.js"></script>
-    <script src="js/watermark.js"></script>
-    <script src="js/engine.js"></script>
-    <script src="js/text.js"></script>
-   <script src="js/mp4patch.js"></script>
-   <script src="js/recorder.js"></script>
+
+  <script src="js/capabilities.js"></script>
+  <script src="js/plan.js"></script>
+  <script src="js/quality.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/engine_draw.js"></script>
+  <script src="js/watermark.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/text.js"></script>
+  <script src="js/mp4patch.js"></script>
+  <script src="js/recorder.js"></script>
+  <script>
     const statusEl = document.getElementById('status');
     const audioInput = document.getElementById('audioFile');
     const recordBtn = document.getElementById('recordBtn');
     const playBtn = document.getElementById('playBtn');
+
     const capInfo = SabbouraCap.get();
     statusEl.textContent =
-  'الخطة: ' + SabbouraPlan.getPlan().name +
-  ' | الجهاز: ' + capInfo.tier +
-  ' | آمن: ' + capInfo.safeMaxSec + 'ث' +
-  ' | 1080p: ' + (capInfo.can1080 ? 'نعم' : 'لا');
+      'الخطة: ' + SabbouraPlan.getPlan().name +
+      ' | الجهاز: ' + capInfo.tier +
+      ' | آمن: ' + capInfo.safeMaxSec + 'ث' +
+      ' | 1080p: ' + (capInfo.can1080 ? 'نعم' : 'لا');
+
     playBtn.addEventListener('click', function () {
       if (window.tl && window.tl.restart) window.tl.restart();
     });
 
-    const recordBtn2 = document.getElementById('recordBtn');
-    recordBtn2.addEventListener('click', async function () {
+    recordBtn.addEventListener('click', async function () {
       try {
         statusEl.textContent = 'جاري التسجيل...';
         await SabbouraRecorder.start();
