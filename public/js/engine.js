@@ -4,11 +4,16 @@
   let scenes = [], curP = 1, raf = 0, playing = false, t0 = 0, durMs = 8000, pen = null;
   function buildScenes() {
     const lines = Array.isArray(g.boardLines) ? g.boardLines : [], n = Math.max(1, lines.length);
-    scenes = lines.map(function (line, i) {
-      const s = i / n, e = (i + 1) / n;
-      return { id: 's' + i, text: line, startPct: s, endPct: e, elements: [{
-        type: 'text', data: line, startPct: s, endPct: e,
-        draw: function (lp, c, box) { return g.SabbouraDraw.drawScene(c, this.data, box, lp); }
+    scenes = lines.map(function (item, i) {
+      const s = i / n, e = (i + 1) / n, isObj = item && typeof item === 'object';
+      const type = isObj ? (item.type || 'text') : 'text';
+      const data = isObj ? item : { text: item };
+      return { id: 's' + i, text: data.text || '', startPct: s, endPct: e, elements: [{
+        type: type, data: data, startPct: s, endPct: e,
+        draw: function (lp, c, box) {
+          if (this.type === 'svg' && g.SabbouraSvg) return g.SabbouraSvg.drawScene(c, this.data, box, lp);
+          return g.SabbouraDraw.drawScene(c, this.data.text || this.data, box, lp);
+        }
       }] };
     });
   }
