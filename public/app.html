@@ -40,7 +40,9 @@
         </select>
         <button id="addShapeBtn" style="background:#0f766e">إضافة شكل</button>
       </div>
-
+     <div class="row">
+     <button id="demoBtn" style="background:#7c3aed">المشهد التجريبي</button>
+      </div>
       <div class="row">
         <button id="playBtn">تشغيل</button>
         <button id="recordBtn" disabled>تسجيل</button>
@@ -64,6 +66,7 @@
   <script src="js/text.js"></script>
   <script src="js/mp4patch.js"></script>
   <script src="js/recorder.js"></script>
+ <script src="js/demo_scene.js"></script>
   <script>
     const statusEl = document.getElementById('status');
     const audioInput = document.getElementById('audioFile');
@@ -111,7 +114,19 @@
         recordBtn.disabled = false;
       } catch (e) { statusEl.textContent = 'خطأ: ' + e.message; }
     });
-
+ const demoBtn = document.getElementById('demoBtn');
+ if (demoBtn) {
+  demoBtn.addEventListener('click', function () {
+    SabbouraDemo.load();
+    statusEl.textContent = 'المشهد التجريبي جاهز — اضغط تشغيل أو تسجيل';
+  });
+}
+['addTextBtn', 'addShapeBtn', 'resetBtn'].forEach(function (id) {
+  const b = document.getElementById(id);
+  if (b) b.addEventListener('click', function () {
+    if (window.SabbouraDemo) { window.SabbouraDemo.clear(); if (window.render) window.render(); }
+  });
+});
     try {
       document.fonts.ready.then(function () {
         if (window.render) window.render();
