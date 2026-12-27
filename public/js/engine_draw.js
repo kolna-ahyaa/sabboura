@@ -1,6 +1,6 @@
 (function (g) {
   'use strict';
-  const FONT = "'Aref Ruqaa', 'Cairo', serif", PADX = 26;
+  const FONT = "'Aref Ruqaa', 'Cairo', serif", PADX = 32;
   function layout(ctx, text, box) {
     let fs = 68, lines = [], availW = box.w - PADX * 2;
     for (; fs >= 26; fs -= 4) {
@@ -13,11 +13,11 @@
         else cur = t;
       }
       if (cur) lines.push(cur);
-      if (lines.length * fs * 1.35 <= box.h - 20) break;
+      if (lines.length * fs * 1.4 <= box.h - 24) break;
     }
     ctx.font = '700 ' + fs + 'px ' + FONT;
-    const items = [], lineH = fs * 1.35, sp = ctx.measureText(' ').width;
-    const totalH = lines.length * lineH, baseY = box.y + (box.h - totalH) / 2 + 6;
+    const items = [], lineH = fs * 1.4, sp = ctx.measureText(' ').width;
+    const totalH = lines.length * lineH, baseY = box.y + (box.h - totalH) / 2 + 8;
     for (let i = 0; i < lines.length; i++) {
       const ws = lines[i].split(/\s+/); let x = box.x + box.w - PADX;
       const y = baseY + i * lineH;
@@ -42,12 +42,12 @@
     if (frac > 0 && full < n) {
       const rw = act.w * frac;
       ctx.save(); ctx.beginPath();
-      ctx.rect(act.x - rw - 6, act.y - L.fs * 0.55, rw + 12, L.fs * 2.1);
+      ctx.rect(act.x - rw - 10, act.y - L.fs * 0.65, rw + 20, L.fs * 2.3);
       ctx.clip(); ctx.fillText(act.text, act.x, act.y); ctx.restore();
-      penPt = { x: act.x - rw, y: act.y + L.fs * 0.82 };
+      penPt = { x: act.x - rw, y: act.y + L.fs * 0.76 };
     } else if (full > 0) {
       const prev = L.items[Math.min(full, n) - 1];
-      penPt = { x: prev.x - prev.w, y: prev.y + L.fs * 0.82 };
+      penPt = { x: prev.x - prev.w, y: prev.y + L.fs * 0.76 };
     }
     ctx.restore();
     return penPt;
