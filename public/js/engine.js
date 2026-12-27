@@ -68,18 +68,32 @@
     stop(); buildScenes(); if (!scenes.length) return;
     const a = g.SabbouraAudio && g.SabbouraAudio.getAudioEl(), ad = (g.SabbouraAudio && g.SabbouraAudio.getDuration()) || 0;
     const eff = g.SabbouraPlan.effectiveMaxSec(null, ad, Infinity); durMs = Math.max(1000, eff * 1000);
-    if (a && ad > 0) { try { a.currentTime = 0; g.SabbouraAudio.resumeCtx().then(function () { a.play().catch(function(){}); }); } catch (e) {} }
+    if (a && ad > 0) {
+      try {
+        a.currentTime = 0;
+        g.SabbouraAudio.resumeCtx().then(function () { const pr = a.play(); if (pr && pr.catch) pr.catch(function(){}); });
+      } catch (e) {}
+    }
     playing = true; t0 = performance.now(); render(0);
     function tick(now) {
       if (!playing) return;
-      let p = (now - t0) / durMs;
-      if (a && ad > 0 && !a.paused) p = a.currentTime / eff;
+      let p;
+      if (a && ad > 0) {
+        if (a.ended || a.currentTime >= eff) p = 1;
+        else if (a.currentTime > 0) p = a.currentTime / eff;
+        else p = 0;
+      } else {
+        p = (now - t0) / durMs;
+      }
       p = Math.max(0, Math.min(1, p)); render(p);
       if (p < 1) raf = requestAnimationFrame(tick);
-      else { playing = false; raf = 0; if (a && !a.paused) { try { a.pause(); } catch (e) {} } }
+      else {
+        playing = false; raf = 0;
+        if (a && !a.paused) { try { a.pause(); } catch (e) {} }
+      }
     }
     raf = requestAnimationFrame(tick);
   }
   g.render = function (p) { buildScenes(); render(typeof p === 'number' ? p : curP); };
-  g.tl = { restart: play, play: play, stop: stop };
+  g.tl = { restart: play, play: play, stop: stop, isPlaying: function () { return playing; } };
 })(window);
