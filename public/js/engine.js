@@ -34,22 +34,25 @@
       const n = scenes.length, idx = Math.min(n - 1, Math.floor(curP * n));
       const sc = scenes[idx], sp = Math.max(0, Math.min(1, curP * n - idx));
       const els = (sc.elements || []).slice().sort(function (a, b) { return (a.startPct || 0) - (b.startPct || 0); });
-      let prevEnd = { x: 1220, y: 170 }, drawing = false;
+      let prevEnd = { x: 1210, y: 165 }, drawing = false;
       for (let i = 0; i < els.length; i++) {
-        const el = els[i], st = el.startPct || 0, en = el.endPct || 1;
-        const box = el.box || { x: 105, y: 75, w: 1070, h: 500 };
+        const el = els[i], st = el.startPct || 0, en = el.endPct || 1, box = el.box || { x: 105, y: 75, w: 1070, h: 500 };
         if (sp < st) {
           if (!drawing && i > 0) {
-            const stPt = el.draw(0, ctx, box) || { x: box.x + box.w, y: box.y + box.h / 2 };
+            const stPt = el.draw(0, ctx, box) || prevEnd;
             const gap = Math.max(0.0001, st - (els[i - 1].endPct || 0));
             let t = Math.max(0, Math.min(1, (sp - (els[i - 1].endPct || 0)) / gap));
             t = t * t * (3 - 2 * t);
             pen = { x: prevEnd.x + (stPt.x - prevEnd.x) * t, y: prevEnd.y + (stPt.y - prevEnd.y) * t };
-          }
+          } else if (!drawing && i === 0) pen = el.draw(0, ctx, box) || prevEnd;
           break;
         }
         if (sp >= en) { const pt = el.draw(1, ctx, box); if (pt) prevEnd = pt; }
-        else { pen = el.draw((sp - st) / Math.max(0.0001, en - st), ctx, box) || prevEnd; drawing = true; break; }
+        else {
+          const lp = (sp - st) / Math.max(0.0001, en - st);
+          pen = el.draw(lp, ctx, box) || prevEnd; if (pen) prevEnd = pen;
+          drawing = true; break;
+        }
       }
       if (!pen && sp > 0) pen = prevEnd;
     }
