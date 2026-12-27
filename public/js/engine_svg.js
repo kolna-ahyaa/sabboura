@@ -13,31 +13,25 @@
     return svgPath;
   }
   function drawScene(ctx, data, box, p) {
-    const lib = g.SabbouraShapes || {};
-    const shape = lib.get ? lib.get(data.shape) : null;
+    const lib = g.SabbouraShapes || {}, shape = lib.get ? lib.get(data.shape) : null;
     if (!shape) return g.SabbouraDraw ? g.SabbouraDraw.drawScene(ctx, data.text || '', box, p) : null;
-    const cx = box.x + box.w / 2;
-    const labelH = data.text ? Math.min(85, box.h * 0.28) : 0;
-    const areaH = box.h - labelH;
-    const cy = box.y + areaH / 2;
-    const s = Math.max(0.4, Math.min(box.w, areaH) / 155);
-    const path = ensurePath();
-    path.setAttribute('d', shape.d);
-    const L = path.getTotalLength();
-    const prog = Math.max(0, Math.min(1, p));
-    ctx.save();
-    ctx.translate(cx, cy); ctx.scale(s, s);
-    ctx.strokeStyle = data.color || '#1f2937';
-    ctx.lineWidth = 6 / s; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const cx = box.x + box.w / 2, labelH = data.text ? Math.min(75, box.h * 0.25) : 0;
+    const areaH = box.h - labelH, cy = box.y + areaH / 2;
+    const s = Math.max(0.5, Math.min(box.w, areaH) / 155);
+    const path = ensurePath(); path.setAttribute('d', shape.d);
+    const L = path.getTotalLength(), prog = Math.max(0, Math.min(1, p));
+    const pt0 = path.getPointAtLength(L * prog);
+    const res = { x: cx + pt0.x * s, y: cy + pt0.y * s };
+    if (prog <= 0) return res;
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+    ctx.strokeStyle = data.color || '#1f2937'; ctx.lineWidth = 6 / s; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.setLineDash([L, L]); ctx.lineDashOffset = L * (1 - prog);
-    ctx.stroke(new Path2D(shape.d));
-    ctx.restore();
+    ctx.stroke(new Path2D(shape.d)); ctx.restore();
     if (data.text && g.SabbouraDraw) {
       const tBox = { x: box.x, w: box.w, y: box.y + areaH + 4, h: labelH - 8 };
       g.SabbouraDraw.drawScene(ctx, data.text, tBox, Math.min(1, prog * 1.4));
     }
-    const pt = path.getPointAtLength(L * prog);
-    return { x: cx + pt.x * s, y: cy + pt.y * s };
+    return res;
   }
   g.SabbouraSvg = { drawScene: drawScene };
 })(window);
