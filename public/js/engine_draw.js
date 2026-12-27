@@ -44,11 +44,12 @@
     return { x: act.x - act.w * (frac || 1), y: act.y + L.fs * 0.45 };
   }
   function drawPen(ctx, x, y) {
-    ctx.save(); ctx.translate(x, y);
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-6, -26); ctx.lineTo(6, -30); ctx.lineTo(10, -4); ctx.closePath();
-    ctx.fillStyle = '#1f2937'; ctx.fill();
-    ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fillStyle = '#e11d48'; ctx.fill();
-    ctx.restore();
-  }
+  if (g.SabbouraPen) { g.SabbouraPen.draw(ctx, x, y); return; }
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-6, -26); ctx.lineTo(6, -30); ctx.lineTo(10, -4); ctx.closePath();
+  ctx.fillStyle = '#1f2937'; ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fillStyle = '#e11d48'; ctx.fill();
+  ctx.restore();
+}
   g.SabbouraDraw = { layout: layout, drawScene: drawScene, drawPen: drawPen };
 })(window);
