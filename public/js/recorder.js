@@ -1,8 +1,10 @@
 (function (g) {
   'use strict';
   let rec = null, chunks = [], mime = '', active = false, stopTimer = 0;
-  function pickMime() {
-    const c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+  function pickMime(hasAudio) {
+    const c = hasAudio
+      ? ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
+      : ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
     for (let i = 0; i < c.length; i++) if (g.MediaRecorder && MediaRecorder.isTypeSupported(c[i])) return c[i];
     return '';
   }
@@ -18,8 +20,9 @@
     if (!cv || !g.MediaRecorder) throw new Error('التسجيل غير مدعوم');
     await (g.SabbouraAudio && g.SabbouraAudio.resumeCtx());
     const stream = cv.captureStream(30), dest = g.SabbouraAudio && g.SabbouraAudio.getDestStream();
-    if (dest) dest.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
-    mime = pickMime(); chunks = [];
+    const hasAudio = !!(dest && dest.getAudioTracks().length);
+    if (hasAudio) dest.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
+    mime = pickMime(hasAudio); chunks = [];
     rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
     rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
     rec.onstop = async function () {
