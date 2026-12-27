@@ -1,42 +1,60 @@
 (function (g) {
   'use strict';
   const cv = document.getElementById('board'), ctx = cv ? cv.getContext('2d') : null;
-  let scenes = [], curP = 1, raf = 0, playing = false, t0 = 0, durMs = 8000, pen = null;
+  let scenes = [], curP = 0, raf = 0, playing = false, t0 = 0, durMs = 8000, pen = null;
   function buildScenes() {
-    const lines = Array.isArray(g.boardLines) ? g.boardLines : [], n = Math.max(1, lines.length);
+    const lines = g.activeDemoScene ? [g.activeDemoScene] : (Array.isArray(g.boardLines) ? g.boardLines : []);
+    const n = Math.max(1, lines.length);
     scenes = lines.map(function (item, i) {
       const s = i / n, e = (i + 1) / n, isObj = item && typeof item === 'object';
-      const type = isObj ? (item.type || 'text') : 'text';
-      const data = isObj ? item : { text: item };
-      return { id: 's' + i, text: data.text || '', startPct: s, endPct: e, elements: [{
-        type: type, data: data, startPct: s, endPct: e,
+      if (isObj && item.type === 'composite' && Array.isArray(item.elements)) {
+        return { id: item.id || 's' + i, elements: item.elements.map(function (el) {
+          return { type: el.type || 'text', data: el.data || el, startPct: el.startPct || 0, endPct: el.endPct || 1, box: el.box,
+            draw: function (lp, c, box) {
+              const b = this.box || box;
+              if (this.type === 'svg' && g.SabbouraSvg) return g.SabbouraSvg.drawScene(c, this.data, b, lp);
+              return g.SabbouraDraw.drawScene(c, this.data.text || this.data, b, lp);
+            } };
+        }) };
+      }
+      const type = isObj ? (item.type || 'text') : 'text', data = isObj ? item : { text: item };
+      return { id: 's' + i, elements: [{ type: type, data: data, startPct: 0, endPct: 1,
         draw: function (lp, c, box) {
           if (this.type === 'svg' && g.SabbouraSvg) return g.SabbouraSvg.drawScene(c, this.data, box, lp);
           return g.SabbouraDraw.drawScene(c, this.data.text || this.data, box, lp);
-        }
-      }] };
+        } }] };
     });
   }
   function render(p) {
     if (!ctx) return;
-    if (typeof p === 'number') curP = p;
-    if (!scenes.length && g.boardLines && g.boardLines.length) buildScenes();
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1280, 720);
-    const n = Math.max(1, scenes.length), padX = 90, topY = 70, bandH = 500 / n;
-    pen = null;
-    for (let i = 0; i < scenes.length; i++) {
-      const sc = scenes[i], den = Math.max(0.0001, sc.endPct - sc.startPct);
-      const lp = Math.max(0, Math.min(1, (curP - sc.startPct) / den));
-      if (lp > 0) {
-        const box = { x: padX, w: 1280 - padX * 2, y: topY + i * bandH + 8, h: bandH - 16 };
-        const pt = sc.elements[0].draw(lp, ctx, box);
-        if (lp < 1) pen = pt;
+    if (typeof p === 'number') curP = Math.max(0, Math.min(1, p));
+    if (!scenes.length && (g.activeDemoScene || (g.boardLines && g.boardLines.length))) buildScenes();
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 1280, 720); pen = null;
+    if (scenes.length) {
+      const n = scenes.length, idx = Math.min(n - 1, Math.floor(curP * n));
+      const sc = scenes[idx], sp = Math.max(0, Math.min(1, curP * n - idx));
+      const els = (sc.elements || []).slice().sort(function (a, b) { return (a.startPct || 0) - (b.startPct || 0); });
+      let prevEnd = { x: 1220, y: 170 }, drawing = false;
+      for (let i = 0; i < els.length; i++) {
+        const el = els[i], st = el.startPct || 0, en = el.endPct || 1;
+        const box = el.box || { x: 105, y: 75, w: 1070, h: 500 };
+        if (sp < st) {
+          if (!drawing && i > 0) {
+            const stPt = el.draw(0, ctx, box) || { x: box.x + box.w, y: box.y + box.h / 2 };
+            const gap = Math.max(0.0001, st - (els[i - 1].endPct || 0));
+            let t = Math.max(0, Math.min(1, (sp - (els[i - 1].endPct || 0)) / gap));
+            t = t * t * (3 - 2 * t);
+            pen = { x: prevEnd.x + (stPt.x - prevEnd.x) * t, y: prevEnd.y + (stPt.y - prevEnd.y) * t };
+          }
+          break;
+        }
+        if (sp >= en) { const pt = el.draw(1, ctx, box); if (pt) prevEnd = pt; }
+        else { pen = el.draw((sp - st) / Math.max(0.0001, en - st), ctx, box) || prevEnd; drawing = true; break; }
       }
+      if (!pen && sp > 0) pen = prevEnd;
     }
     if (pen) g.SabbouraDraw.drawPen(ctx, pen.x, pen.y);
-    if (g.SabbouraPlan && g.SabbouraPlan.getPlan().watermark && g.SabbouraWatermark) {
-      g.SabbouraWatermark.draw(ctx);
-    }
+    if (g.SabbouraPlan && g.SabbouraPlan.getPlan().watermark && g.SabbouraWatermark) g.SabbouraWatermark.draw(ctx);
   }
   function stop() {
     playing = false; if (raf) cancelAnimationFrame(raf); raf = 0;
@@ -45,14 +63,17 @@
   }
   function play() {
     stop(); buildScenes(); if (!scenes.length) return;
-    const a = g.SabbouraAudio && g.SabbouraAudio.getAudioEl();
-    const ad = (g.SabbouraAudio && g.SabbouraAudio.getDuration()) || 0;
-    durMs = Math.max(1000, g.SabbouraPlan.effectiveMaxSec(null, ad, Infinity) * 1000);
+    const a = g.SabbouraAudio && g.SabbouraAudio.getAudioEl(), ad = (g.SabbouraAudio && g.SabbouraAudio.getDuration()) || 0;
+    const eff = g.SabbouraPlan.effectiveMaxSec(null, ad, Infinity); durMs = Math.max(1000, eff * 1000);
     if (a && ad > 0) { try { a.currentTime = 0; g.SabbouraAudio.resumeCtx().then(function () { a.play().catch(function(){}); }); } catch (e) {} }
     playing = true; t0 = performance.now(); render(0);
     function tick(now) {
-      if (!playing) return; const p = Math.min(1, (now - t0) / durMs); render(p);
-      if (p < 1) raf = requestAnimationFrame(tick); else { playing = false; raf = 0; }
+      if (!playing) return;
+      let p = (now - t0) / durMs;
+      if (a && ad > 0 && !a.paused) p = a.currentTime / eff;
+      p = Math.max(0, Math.min(1, p)); render(p);
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else { playing = false; raf = 0; if (a && !a.paused) { try { a.pause(); } catch (e) {} } }
     }
     raf = requestAnimationFrame(tick);
   }
