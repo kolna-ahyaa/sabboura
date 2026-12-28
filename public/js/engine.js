@@ -1,7 +1,8 @@
 (function (g) {
   'use strict';
   const cv = document.getElementById('board'), ctx = cv ? cv.getContext('2d') : null;
-  let scenes = [], curP = 0, raf = 0, playing = false, t0 = 0, durMs = 8000, pen = null;
+  const FRAME_MS = 33; // 30 FPS موحّد للمعاينة والتسجيل
+  let scenes = [], curP = 0, raf = 0, playing = false, t0 = 0, durMs = 8000, pen = null, lastDraw = 0;
   function buildScenes() {
     const lines = g.activeDemoScene ? [g.activeDemoScene] : (Array.isArray(g.boardLines) ? g.boardLines : []);
     const n = Math.max(1, lines.length);
@@ -70,9 +71,11 @@
     if (a && ad > 0) {
       try { a.currentTime = 0; g.SabbouraAudio.resumeCtx().then(function () { const pr = a.play(); if (pr && pr.catch) pr.catch(function(){}); }); } catch (e) {}
     }
-    playing = true; t0 = performance.now(); render(0);
+    playing = true; t0 = performance.now(); lastDraw = 0; render(0);
     function tick(now) {
       if (!playing) return;
+      if (now - lastDraw < FRAME_MS) { raf = requestAnimationFrame(tick); return; }
+      lastDraw = now;
       let p;
       if (a && ad > 0) {
         if (a.ended || a.currentTime >= eff) p = 1;
