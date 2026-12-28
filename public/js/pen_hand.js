@@ -1,7 +1,7 @@
 (function (g) {
   'use strict';
   function draw(ctx, x, y) {
-    ctx.save(); ctx.translate(x, y);
+    ctx.save(); ctx.translate(x, y); ctx.scale(0.78, 0.78);
     ctx.fillStyle = 'rgba(0,0,0,0.12)';
     ctx.beginPath(); ctx.ellipse(54, 44, 64, 32, 0.35, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#dca27a'; ctx.strokeStyle = '#7a4b2f'; ctx.lineWidth = 2.5;
