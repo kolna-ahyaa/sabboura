@@ -5,11 +5,11 @@
       id: 'demo1', type: 'composite',
       elements: [
         { type: 'text', data: { text: 'سبحان الله وبحمده' }, startPct: 0.02, endPct: 0.36,
-          box: { x: 140, y: 70, w: 1000, h: 190 } },
-        { type: 'svg', data: { shape: 'circle', color: '#1d4ed8' }, startPct: 0.42, endPct: 0.68,
-          box: { x: 730, y: 270, w: 400, h: 400 } },
-        { type: 'svg', data: { shape: 'arrow', color: '#dc2626' }, startPct: 0.74, endPct: 0.97,
-          box: { x: 540, y: 350, w: 300, h: 240 } }
+          box: { x: 150, y: 65, w: 980, h: 190 } },
+        { type: 'svg', data: { shape: 'circle', color: '#1d4ed8' }, startPct: 0.45, endPct: 0.68,
+          box: { x: 710, y: 260, w: 430, h: 430 } },
+        { type: 'svg', data: { shape: 'arrow', color: '#dc2626' }, startPct: 0.75, endPct: 0.96,
+          box: { x: 470, y: 360, w: 360, h: 260 } }
       ]
     };
   }
