@@ -27,7 +27,9 @@
     const hasAudio = !!(dest && dest.getAudioTracks().length);
     if (hasAudio) dest.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
     mime = pickMime(hasAudio); chunks = [];
-    rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    const opts = { videoBitsPerSecond: 2500000 };
+    if (mime) opts.mimeType = mime;
+    rec = new MediaRecorder(stream, opts);
     rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
     rec.onstop = async function () {
       active = false; clearTimeout(safetyTimer); clearInterval(pollTimer);
@@ -39,7 +41,7 @@
       }
       download(blob, isMp4 ? 'mp4' : 'webm');
       if (g.tl && g.tl.stop) g.tl.stop();
-      const st = document.getElementById('status'); if (st) st.textContent = 'تم حفظ الفيديو';
+      const st = document.getElementById('status'); if (st) st.textContent = 'تم حفظ الفيديو (30 FPS)';
     };
     active = true; recStart = performance.now();
     rec.start(200);
@@ -50,8 +52,7 @@
     pollTimer = setInterval(function () {
       const still = g.tl && g.tl.isPlaying ? g.tl.isPlaying() : false;
       if (!still && performance.now() - recStart > 700) {
-        stable++;
-        if (stable >= 3) finishStop();
+        stable++; if (stable >= 3) finishStop();
       } else stable = 0;
     }, 150);
     safetyTimer = setTimeout(finishStop, eff * 1000 + 6000);
