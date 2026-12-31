@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>P1 Tests — Sabboura Pipeline</title>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:Cairo,sans-serif;margin:16px;background:#f4f6f8;color:#222}
+h1{font-size:1.3rem}
+button{padding:10px 18px;font-family:Cairo,sans-serif;font-size:1rem;border-radius:8px;border:none;background:#0070f3;color:#fff;cursor:pointer;margin:4px}
+#results{background:#fff;border-radius:8px;padding:16px;border:1px solid #dde3ea;white-space:pre-wrap;font-family:monospace;direction:ltr;text-align:left;max-height:70vh;overflow:auto}
+</style>
+</head>
+<body>
+<h1>P1 Tests — Sabboura</h1>
+<div>
+  <button id="runAll">Run All Tests</button>
+  <button id="exportBtn">Export JSON</button>
+</div>
+<canvas id="board" width="1280" height="720" style="display:none"></canvas>
+<pre id="results">اضغط "Run All Tests" للبدء.</pre>
+
+<script src="js/capabilities.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/quality.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/svg_shapes.js"></script>
+<script src="js/pen_hand.js"></script>
+<script src="js/engine_draw.js"></script>
+<script src="js/engine_svg.js"></script>
+<script src="js/watermark.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/text.js"></script>
+<script src="js/mp4patch.js"></script>
+<script src="js/recorder.js"></script>
+<script src="js/demo_scene.js"></script>
+<script src="js/pipeline/scene_model.js"></script>
+<script src="js/pipeline/legacy_adapter.js"></script>
+
+<script>
+(function () {
+  'use strict';
+  var results = [];
+  var env = {
+    ua: navigator.userAgent,
+    platform: navigator.platform,
+    timestamp: new Date().toISOString(),
+    dpr: window.devicePixelRatio || 1
+  };
+
+  function deepEqual(a, b, path) {
+    path = path || '';
+    if (a === b) return { ok: true };
+    if (typeof a !== typeof b) return { ok: false, detail: path + ': type mismatch' };
+    if (a === null || b === null) return { ok: false, detail: path + ': null mismatch' };
+    if (typeof a !== 'object') return { ok: false, detail: path + ': value diff' };
+    if (Array.isArray(a) !== Array.isArray(b)) return { ok: false, detail: path + ': array vs obj' };
+    if (Array.isArray(a)) {
+      if (a.length !== b.length) return { ok: false, detail: path + ': len diff' };
+      for (var i = 0; i < a.length; i++) {
+        var r = deepEqual(a[i], b[i], path + '[' + i + ']');
+        if (!r.ok) return r;
+      }
+      return { ok: true };
+    }
+    var ka = Object.keys(a).sort(), kb = Object.keys(b).sort();
+    if (ka.length !== kb.length) return { ok: false, detail: path + ': keys len diff' };
+    for (var j = 0; j < ka.length; j++) {
+      if (ka[j] !== kb[j]) return { ok: false, detail: path + ': key name diff' };
+      var rr = deepEqual(a[ka[j]], b[kb[j]], path + '.' + ka[j]);
+      if (!rr.ok) return rr;
+    }
+    return { ok: true };
+  }
+
+  function check(name, fn) {
+    try {
+      var r = fn();
+      if (r === true || (r && r.ok)) results.push({ name: name, ok: true, detail: (r && r.detail) || '' });
+      else results.push({ name: name, ok: false, detail: (r && r.detail) || String(r) });
+    } catch (e) {
+      results.push({ name: name, ok: false, detail: 'EXCEPTION: ' + e.message });
+    }
+  }
+
+  function isFnFree(obj, path) {
+    path = path || 'root';
+    if (typeof obj === 'function') return { ok: false, detail: 'function at ' + path };
+    if (obj === null || typeof obj !== 'object') return { ok: true };
+    if (Array.isArray(obj)) {
+      for (var i = 0; i < obj.length; i++) {
+        var r = isFnFree(obj[i], path + '[' + i + ']');
+        if (!r.ok) return r;
+      }
+      return { ok: true };
+    }
+    for (var k in obj) {
+      if (Object.prototype.hasOwnProperty.call(obj, k)) {
+        var r = isFnFree(obj[k], path + '.' + k);
+        if (!r.ok) return r;
+      }
+    }
+    return { ok: true };
+  }
+
+  function countNonWhite(data) {
+    var n = 0;
+    for (var i = 0; i < data.length; i += 4) {
+      if (data[i] < 250 || data[i + 1] < 250 || data[i + 2] < 250) n++;
+    }
+    return n;
+  }
+
+  async function runAll() {
+    results = [];
+    var out = document.getElementById('results');
+    out.textContent = 'Running... (waiting for fonts)';
+
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    } catch (e) {}
+    await new Promise(function (r) { setTimeout(r, 200); });
+
+    var SM = window.SabbouraPipeline.SCENE_MODEL;
+    var AD = window.SabbouraPipeline.LEGACY_ADAPTER;
+
+    check('T2: boardLines roundtrip', function () {
+      var inputs = ['مرحبا', 'اختبار', { type: 'svg', shape: 'circle', text: 'دائرة' }];
+      var back = AD.roundTripBoardLines(inputs);
+      return deepEqual(back, inputs);
+    });
+
+    check('T3.a: composite roundtrip', function () {
+      var demo = {
+        id: 'demo1', type: 'composite',
+        elements: [
+          { type: 'text', data: { text: 'سبحان الله وبحمده' }, startPct: 0.02, endPct: 0.36,
+            box: { x: 150, y: 65, w: 980, h: 190 } },
+          { type: 'svg', data: { shape: 'circle', color: '#1d4ed8' }, startPct: 0.45, endPct: 0.68,
+            box: { x: 710, y: 260, w: 430, h: 430 } }
+        ]
+      };
+      var back = AD.roundTripComposite(demo);
+      return deepEqual(back, demo);
+    });
+
+    check('T3.b: SceneV2 roundtrip', function () {
+      var scene = SM.createScene({
+        id: 'test_scene',
+        order: 0,
+        narrationText: 'نص تجريبي',
+        elements: [
+          SM.createTextElement({ text: 'مرحبا', startPct: 0, endPct: 0.5 }),
+          SM.createSvgElement({ shape: 'circle', color: '#1d4ed8', startPct: 0.5, endPct: 1 })
+        ]
+      });
+      var composite = AD.scenesV2ToComposite(scene);
+      var back = AD.compositeToSceneV2(composite);
+      return deepEqual(back, scene);
+    });
+
+    check('T3.c: JSON safety (no functions)', function () {
+      var scene = SM.createScene({
+        id: 'json_test', order: 0,
+        elements: [SM.createTextElement({ text: 'x', startPct: 0, endPct: 1 })]
+      });
+      var parsed = JSON.parse(JSON.stringify(scene));
+      return isFnFree(parsed);
+    });
+
+    check('T4: render boardLines sanity', function () {
+      window.activeDemoScene = null;
+      window.boardLines = ['مرحبا', 'اختبار'];
+      window.render(0.5);
+      var cv = document.getElementById('board');
+      var ctx = cv.getContext('2d');
+      var img = ctx.getImageData(0, 0, 1280, 720);
+      var n = countNonWhite(img.data);
+      if (n < 100) return { ok: false, detail: 'nonWhite=' + n };
+      return { ok: true, detail: 'nonWhite=' + n };
+    });
+
+    check('T5: render composite sanity', function () {
+      window.activeDemoScene = {
+        id: 'test_scene', type: 'composite',
+        elements: [
+          { type: 'text', data: { text: 'مرحبا' }, startPct: 0, endPct: 0.5,
+            box: { x: 150, y: 65, w: 980, h: 190 } },
+          { type: 'svg', data: { shape: 'circle', color: '#1d4ed8' }, startPct: 0.5, endPct: 1,
+            box: { x: 710, y: 260, w: 430, h: 430 } }
+        ]
+      };
+      window.boardLines = [];
+      window.render(0.5);
+      var cv = document.getElementById('board');
+      var ctx = cv.getContext('2d');
+      var img = ctx.getImageData(0, 0, 1280, 720);
+      var n = countNonWhite(img.data);
+      if (n < 100) return { ok: false, detail: 'nonWhite=' + n };
+      return { ok: true, detail: 'nonWhite=' + n };
+    });
+
+    check('T6: layout stable', function () {
+      var cv = document.getElementById('board');
+      var ctx = cv.getContext('2d');
+      var L = window.SabbouraDraw.layout(ctx, 'مرحبا بكم', { x: 0, y: 0, w: 1000, h: 300 });
+      if (!L.items || L.items.length === 0) return { ok: false, detail: 'no items' };
+      return { ok: true, detail: 'fs=' + L.fs + ' items=' + L.items.length };
+    });
+
+    check('T7: svg pen point', function () {
+      var cv = document.getElementById('board');
+      var ctx = cv.getContext('2d');
+      var box = { x: 100, y: 100, w: 400, h: 400 };
+      var pts = [0.1, 0.5, 0.9, 1.0];
+      var tuples = [];
+      for (var i = 0; i < pts.length; i++) {
+        var p = window.SabbouraSvg.drawScene(ctx, { shape: 'circle', color: '#1d4ed8' }, box, pts[i]);
+        if (!p || typeof p.x !== 'number') return { ok: false, detail: 'no point at p=' + pts[i] };
+        tuples.push(p.x.toFixed(1) + ',' + p.y.toFixed(1));
+      }
+      return { ok: true, detail: tuples.join(' | ') };
+    });
+
+    check('T8: plan stable', function () {
+      var keys = ['FREE', 'TRIAL', 'MONTHLY', 'YEARLY'];
+      var facts = [];
+      for (var i = 0; i < keys.length; i++) {
+        var p = window.SabbouraPlan.getPlan(keys[i]);
+        if (!p) return { ok: false, detail: 'missing ' + keys[i] };
+        facts.push(keys[i] + ':maxSec=' + p.maxSec);
+      }
+      return { ok: true, detail: facts.join(' | ') };
+    });
+
+    check('T9: cap stable', function () {
+      var c = window.SabbouraCap.get();
+      if (!c || typeof c.tier !== 'string') return { ok: false, detail: 'invalid' };
+      return { ok: true, detail: 'tier=' + c.tier + ' safeMaxSec=' + c.safeMaxSec };
+    });
+
+    check('T10: no global pollution', function () {
+      if (!window.SabbouraPipeline) return { ok: false, detail: 'missing namespace' };
+      if (!window.SabbouraPipeline.SCENE_MODEL) return { ok: false, detail: 'missing SCENE_MODEL' };
+      if (!window.SabbouraPipeline.LEGACY_ADAPTER) return { ok: false, detail: 'missing LEGACY_ADAPTER' };
+      var forbidden = ['SceneV2', 'ElementV2', 'MaterialBundle', 'Timeline', 'ImageAsset'];
+      for (var i = 0; i < forbidden.length; i++) {
+        if (window[forbidden[i]]) return { ok: false, detail: 'leaked: ' + forbidden[i] };
+      }
+      return { ok: true, detail: 'clean' };
+    });
+
+    check('T12: schemaVersion = 1', function () {
+      var scene = SM.createScene({ elements: [] });
+      if (scene.schemaVersion !== 1) return { ok: false, detail: 'got ' + scene.schemaVersion };
+      return { ok: true, detail: 'schemaVersion=1' };
+    });
+
+    check('T13: validateScene rejects invalid', function () {
+      var good = SM.createScene({ elements: [] });
+      var bad = [];
+      var s1 = JSON.parse(JSON.stringify(good)); s1.id = ''; bad.push(SM.validateScene(s1));
+      var s2 = JSON.parse(JSON.stringify(good)); s2.type = 'bad'; bad.push(SM.validateScene(s2));
+      var s3 = JSON.parse(JSON.stringify(good)); s3.schemaVersion = 99; bad.push(SM.validateScene(s3));
+      var s4 = JSON.parse(JSON.stringify(good)); s4.order = -1; bad.push(SM.validateScene(s4));
+      var s5 = JSON.parse(JSON.stringify(good)); s5.concept.intent = 'xyz'; bad.push(SM.validateScene(s5));
+      var s6 = JSON.parse(JSON.stringify(good)); s6.layout.direction = 'up'; bad.push(SM.validateScene(s6));
+      var s7 = JSON.parse(JSON.stringify(good)); s7.layout.box.w = 0; bad.push(SM.validateScene(s7));
+      var s8 = SM.createScene({ elements: [SM.createTextElement({ text: 'x', startPct: 1.5, endPct: 1 })] });
+      bad.push(SM.validateScene(s8));
+      var s9 = SM.createScene({ elements: [SM.createTextElement({ text: 'x', startPct: 0.5, endPct: 0.5 })] });
+      bad.push(SM.validateScene(s9));
+      var el1 = SM.createTextElement({ id: 'dup', text: 'a' });
+      var el2 = SM.createTextElement({ id: 'dup', text: 'b' });
+      var s10 = SM.createScene({ elements: [el1, el2] });
+      bad.push(SM.validateScene(s10));
+      var s11 = SM.createScene({ elements: [{ id: 'x', type: 'unknown', data: {}, startPct: 0, endPct: 1 }] });
+      bad.push(SM.validateScene(s11));
+      var s12 = SM.createScene({ elements: [{ id: 'x', type: 'text', data: { text: 123 }, startPct: 0, endPct: 1 }] });
+      bad.push(SM.validateScene(s12));
+      var fails = [];
+      for (var i = 0; i < bad.length; i++) if (bad[i].ok) fails.push('#' + i + ' not rejected');
+      if (fails.length) return { ok: false, detail: fails.join('; ') };
+      return { ok: true, detail: bad.length + ' invalid cases rejected' };
+    });
+
+    check('T14: SceneV2 JSON-safe', function () {
+      var scene = SM.createScene({
+        id: 'json_safe', order: 0, narrationText: 'نص',
+        elements: [
+          SM.createTextElement({ text: 'مرحبا' }),
+          SM.createSvgElement({ shape: 'arrow' }),
+          SM.createImageElement({ imageId: null })
+        ]
+      });
+      var parsed = JSON.parse(JSON.stringify(scene));
+      return isFnFree(parsed);
+    });
+
+    check('T15: element meta preserved', function () {
+      var scene = SM.createScene({
+        id: 'meta_test', order: 0,
+        elements: [SM.createTextElement({
+          id: 'el_keepme', text: 'نص', entrance: 'fade',
+          semantic: { matchedConcepts: ['a'], confidence: 0.9, reason: 'test' }, zIndex: 5
+        })]
+      });
+      var composite = AD.scenesV2ToComposite(scene);
+      var back = AD.compositeToSceneV2(composite);
+      if (back.elements[0].id !== 'el_keepme') return { ok: false, detail: 'id lost' };
+      if (back.elements[0].entrance !== 'fade') return { ok: false, detail: 'entrance lost' };
+      if (!back.elements[0].semantic || back.elements[0].semantic.confidence !== 0.9) return { ok: false, detail: 'semantic lost' };
+      if (back.elements[0].zIndex !== 5) return { ok: false, detail: 'zIndex lost' };
+      return { ok: true, detail: 'meta preserved' };
+    });
+
+    check('T16: no startMs/endMs on SceneV2', function () {
+      var scene = SM.createScene({ elements: [] });
+      if ('startMs' in scene) return { ok: false, detail: 'startMs present' };
+      if ('endMs' in scene) return { ok: false, detail: 'endMs present' };
+      return { ok: true, detail: 'ok' };
+    });
+
+    check('T17: duplicate scene ids rejected', function () {
+      var a = SM.createScene({ id: 'same', elements: [] });
+      var b = SM.createScene({ id: 'same', elements: [] });
+      var r = SM.validateScenes([a, b]);
+      if (r.ok) return { ok: false, detail: 'duplicate not caught' };
+      return { ok: true, detail: 'caught' };
+    });
+
+    var html = 'ENV: ' + JSON.stringify(env, null, 2) + '\n\n';
+    var pass = 0, fail = 0;
+    for (var i = 0; i < results.length; i++) {
+      var r = results[i];
+      if (r.ok) pass++; else fail++;
+      html += '[' + (r.ok ? 'PASS' : 'FAIL') + '] ' + r.name + (r.detail ? ' — ' + r.detail : '') + '\n';
+    }
+    html += '\n=== SUMMARY: ' + pass + ' PASS, ' + fail + ' FAIL ===\n';
+    out.textContent = html;
+  }
+
+  function exportJSON() {
+    var data = { env: env, results: results, exportedAt: new Date().toISOString() };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'p1_test_results.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  }
+
+  document.getElementById('runAll').addEventListener('click', runAll);
+  document.getElementById('exportBtn').addEventListener('click', exportJSON);
+})();
+</script>
+</body>
+</html>
