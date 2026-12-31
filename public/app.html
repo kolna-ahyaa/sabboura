@@ -53,20 +53,20 @@
     </section>
   </main>
   
-<script src="js/capabilities.js?v=5"></script>
-<script src="js/plan.js?v=5"></script>
-<script src="js/quality.js?v=5"></script>
-<script src="js/audio.js?v=5"></script>
-<script src="js/svg_shapes.js?v=5"></script>
-<script src="js/pen_hand.js?v=5"></script>
-<script src="js/engine_draw.js?v=5"></script>
-<script src="js/engine_svg.js?v=5"></script>
-<script src="js/watermark.js?v=5"></script>
-<script src="js/engine.js?v=5"></script>
-<script src="js/text.js?v=5"></script>
-<script src="js/mp4patch.js?v=5"></script>
-<script src="js/recorder.js?v=5"></script>
-<script src="js/demo_scene.js?v=5"></script>
+<script src="js/capabilities.js?v=6"></script>
+<script src="js/plan.js?v=6"></script>
+<script src="js/quality.js?v=6"></script>
+<script src="js/audio.js?v=6"></script>
+<script src="js/svg_shapes.js?v=6"></script>
+<script src="js/pen_hand.js?v=6"></script>
+<script src="js/engine_draw.js?v=6"></script>
+<script src="js/engine_svg.js?v=6"></script>
+<script src="js/watermark.js?v=6"></script>
+<script src="js/engine.js?v=6"></script>
+<script src="js/text.js?v=6"></script>
+<script src="js/mp4patch.js?v=6"></script>
+<script src="js/recorder.js?v=6"></script>
+<script src="js/demo_scene.js?v=6"></script>
   <script>
     const statusEl = document.getElementById('status');
     const audioInput = document.getElementById('audioFile');
@@ -127,6 +127,30 @@
     if (window.SabbouraDemo) { window.SabbouraDemo.clear(); if (window.render) window.render(); }
   });
 });
+    (function populateShapes() {
+      const sel = document.getElementById('shapeSelect');
+      if (!sel || !window.SabbouraShapes) return;
+      sel.innerHTML = '';
+      const domainLabels = { general: 'عام', science: 'علوم' };
+      const groups = {};
+      SabbouraShapes.list().forEach(function (item) {
+        const d = item.domain || 'general';
+        if (!groups[d]) groups[d] = [];
+        groups[d].push(item);
+      });
+      Object.keys(groups).forEach(function (d) {
+        const og = document.createElement('optgroup');
+        og.label = domainLabels[d] || d;
+        groups[d].forEach(function (item) {
+          const opt = document.createElement('option');
+          opt.value = item.id;
+          opt.textContent = item.label;
+          og.appendChild(opt);
+        });
+        sel.appendChild(og);
+      });
+    })();
+
     try {
       document.fonts.ready.then(function () {
         if (window.render) window.render();
